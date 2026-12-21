@@ -1,0 +1,14 @@
+{
+  "name": "formhint-gtm",
+  "version": "1.0.0",
+  "description": "formhint address autocomplete as a Google Tag Manager tag template",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "yaml": "2.9.1"
+  }
+}
