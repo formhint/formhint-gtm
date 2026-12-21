@@ -1,0 +1,5 @@
+homepage: "https://formhint.com"
+documentation: "https://github.com/formhint/formhint-gtm/blob/main/README.md"
+versions:
+  - sha: ba96832fedbd7a67d2a8063a321cdf0817d55c5f
+    changeNotes: Initial release.
