@@ -1,5 +1,9 @@
 homepage: "https://formhint.com"
 documentation: "https://github.com/formhint/formhint-gtm/blob/main/README.md"
 versions:
+  - sha: 66cb68b75fb949f582179cb3e1f2f5af666107b6
+    changeNotes: |-
+      1.1.0: the notes offer the city, the street, the postcode or the name most likely meant as a button, in all nine languages.
+      Notes you hid or worded yourself stay that way.
   - sha: ba96832fedbd7a67d2a8063a321cdf0817d55c5f
     changeNotes: Initial release.
