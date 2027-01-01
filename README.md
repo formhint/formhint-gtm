@@ -1,6 +1,6 @@
 # formhint for Google Tag Manager
 
-A tag template that adds [formhint](https://formhint.com/) to a site through Google Tag Manager, without touching the site's code. The street field starts suggesting streets with their postcode and town in 200+ countries and territories, and a pick fills in the rest. When the customer leaves a field, a short note points out a mistyped email domain, a phone number its country doesn't have, a name that looks like keyboard mash, or an address whose parts don't fit together.
+A tag template that adds [formhint](https://formhint.com/) to a site through Google Tag Manager, without touching the site's code. The street field starts suggesting streets with their postcode and town in 200+ countries and territories, and a pick fills in the rest. When the customer leaves a field, a short note points out an address whose parts don't fit together, an email address that can't receive mail, a phone number its country doesn't have, or a name that looks like keyboard mash. For a typing slip in the city, the street, the email's domain or the name, and for a wrong postcode, the note offers the right one as a button. Once the @ is typed, the email field lists gmail.com and the usual mailbox services of the country.
 
 The notes never change what the customer typed and never stop the form from being sent. formhint is free: the tag needs an API key, which takes a minute to create.
 
@@ -55,7 +55,14 @@ To find a selector, right-click the field in your browser, choose **Inspect** an
 | Language | English | The language of the notes: Czech, English, French, German, Hungarian, Polish, Romanian, Slovak or Spanish. A variable can give the two-letter code, for a site in several languages. |
 | Show a note when the address doesn't fit together | on | Turn it off where the address data of a country is thin and the notes warn too often. The suggestions stay. |
 | Show a note for throwaway email addresses | off | |
-| Your own texts | none | Your words for a note, in place of the chosen language's. An empty text hides that note. In the note for a mistyped email domain, `{email}` becomes a button with the address meant. |
+| Your own texts | none | Your words for a note, in place of the chosen language's. An empty text hides that note. See [Your own texts](#your-own-texts). |
+
+## Your own texts
+
+In the notes for a mistyped value, `{city}`, `{street}`, `{zip}`, `{email}` or `{name}` becomes a button with the one meant.
+
+- Your own text for an unknown city, a street or a postcode also replaces the language's text with the right value. The value is then added after your words: `Is the postcode right? 040 01`. Word the note for the mistyped city, street or postcode too if you want a sentence there.
+- Your own text for the name note turns the note for a mistyped name off, unless you word that one too. Mistyped names are looked up in ten European countries, with one more request per check. To turn only that off, give **Mistyped name** an empty text.
 
 ## What the tag does
 

@@ -80,7 +80,7 @@ ___TEMPLATE_PARAMETERS___
     "checkboxText": "Check the name, company, email and phone fields too",
     "simpleValueType": true,
     "defaultValue": true,
-    "help": "A note appears under a field when it is left with a mistyped email domain, a phone number its country doesn't have, or a name that looks like keyboard mash. Only in a form that has an address, so a login form is left alone.",
+    "help": "A note appears under a field when it is left with a mistyped email domain, a phone number its country doesn't have, a mistyped name, or a name that looks like keyboard mash. Only in a form that has an address, so a login form is left alone.",
     "enablingConditions": [
       {
         "paramName": "fieldMode",
@@ -289,7 +289,7 @@ ___TEMPLATE_PARAMETERS___
         "checkboxText": "Show a note when the address doesn't fit together",
         "simpleValueType": true,
         "defaultValue": true,
-        "help": "An unknown city, a street that isn't in the city, a house number the street doesn't have or a postcode that doesn't belong. A note never changes what was typed and never blocks the form. Turn it off for countries where the address data is thin and the notes warn too often; the suggestions stay."
+        "help": "An unknown city, a street that isn't in the city, a house number the street doesn't have or a postcode that doesn't belong. Where the right city, street or postcode is known, the note offers it as a button. A note never changes what was typed and never blocks the form. Turn it off for countries where the address data is thin and the notes warn too often; the suggestions stay."
       },
       {
         "type": "CHECKBOX",
@@ -328,6 +328,18 @@ ___TEMPLATE_PARAMETERS___
                 "displayValue": "Postcode doesn't match"
               },
               {
+                "value": "cityTypo",
+                "displayValue": "Mistyped city"
+              },
+              {
+                "value": "streetTypo",
+                "displayValue": "Mistyped street"
+              },
+              {
+                "value": "zipTypo",
+                "displayValue": "Postcode doesn't match, the right one is known"
+              },
+              {
                 "value": "email",
                 "displayValue": "Email can't receive mail"
               },
@@ -352,6 +364,10 @@ ___TEMPLATE_PARAMETERS___
                 "displayValue": "Name"
               },
               {
+                "value": "nameTypo",
+                "displayValue": "Mistyped name"
+              },
+              {
                 "value": "company",
                 "displayValue": "Company name"
               }
@@ -365,7 +381,7 @@ ___TEMPLATE_PARAMETERS___
           }
         ],
         "newRowButtonText": "Add text",
-        "help": "Your own words for a note, in place of the chosen language's. An empty text hides that note. In the note for a mistyped email domain, {email} becomes a button with the address meant."
+        "help": "Your own words for a note, in place of the chosen language's. An empty text hides that note. {city}, {street}, {zip}, {email} or {name} in the note for a mistyped value becomes a button with the one meant. With your own text for a city, street or postcode note, the right value is added after your words, unless you word its own note too. With your own text for the name note, mistyped names get a note only if you word that one."
       }
     ]
   }
@@ -408,34 +424,46 @@ const NOTES = [
   ['street', 'street'],
   ['number', 'number'],
   ['zip', 'zip'],
+  ['cityTypo', 'city-typo'],
+  ['streetTypo', 'street-typo'],
+  ['zipTypo', 'zip-typo'],
   ['email', 'email'],
   ['emailTypo', 'email-typo'],
   ['emailDisposable', 'email-disposable'],
   ['phone', 'phone'],
   ['iban', 'iban'],
   ['name', 'name'],
+  ['nameTypo', 'name-typo'],
   ['company', 'company']
 ];
 const ADDRESS_NOTES = ['city', 'street', 'number', 'zip'];
 
-// The notes in the form's language. English is the widget's own, so it holds only the note the widget has
-// no text for. {email} becomes a button with the address meant.
+// The notes with one of their own (cityTypo, ...) that names what was most likely meant.
+const CORRECTED_NOTES = ['city', 'street', 'zip', 'name'];
+
+// The notes in the form's language. English is the widget's own, so it holds only the notes the widget has
+// no text for. {city}, {street}, {zip}, {email} and {name} become a button with what was most likely meant.
 const LANGUAGES = ['en', 'cs', 'de', 'es', 'fr', 'hu', 'pl', 'ro', 'sk'];
 const TEXTS = {
   en: {
-    emailDisposable: 'This looks like a throwaway email address. Our messages may not reach you.'
+    emailDisposable: 'This looks like a throwaway email address. Our messages may not reach you.',
+    nameTypo: 'Did you mean {name}?'
   },
   cs: {
     city: 'Tuto obec jsme nenašli.',
     street: 'Tuto ulici jsme v této obci nenašli.',
     number: 'Toto číslo domu na této ulici neznáme.',
     zip: 'PSČ neodpovídá adrese.',
+    cityTypo: 'Neměli jste na mysli {city}?',
+    streetTypo: 'Neměli jste na mysli {street}?',
+    zipTypo: 'PSČ neodpovídá adrese. Neměli jste na mysli {zip}?',
     email: 'Zkontrolujte prosím e-mailovou adresu.',
     emailTypo: 'Neměli jste na mysli {email}?',
     emailDisposable: 'Vypadá to na dočasnou e-mailovou adresu. Naše zprávy na ni nemusí dorazit.',
     phone: 'Zkontrolujte prosím telefonní číslo.',
     iban: 'Zkontrolujte prosím IBAN.',
     name: 'Zkontrolujte prosím jméno.',
+    nameTypo: 'Neměli jste na mysli {name}?',
     company: 'Zkontrolujte prosím název firmy.'
   },
   de: {
@@ -443,12 +471,16 @@ const TEXTS = {
     street: 'Diese Straße haben wir in diesem Ort nicht gefunden.',
     number: 'Diese Hausnummer kennen wir in dieser Straße nicht.',
     zip: 'Die Postleitzahl passt nicht zur Adresse.',
+    cityTypo: 'Meinten Sie {city}?',
+    streetTypo: 'Meinten Sie {street}?',
+    zipTypo: 'Die Postleitzahl passt nicht zur Adresse. Meinten Sie {zip}?',
     email: 'Bitte prüfen Sie die E-Mail-Adresse.',
     emailTypo: 'Meinten Sie {email}?',
     emailDisposable: 'Das sieht nach einer Wegwerf-Adresse aus. Unsere Nachrichten kommen dort womöglich nicht an.',
     phone: 'Bitte prüfen Sie die Telefonnummer.',
     iban: 'Bitte prüfen Sie die IBAN.',
     name: 'Bitte prüfen Sie den Namen.',
+    nameTypo: 'Meinten Sie {name}?',
     company: 'Bitte prüfen Sie den Firmennamen.'
   },
   es: {
@@ -456,12 +488,16 @@ const TEXTS = {
     street: 'No hemos encontrado esta calle en esta ciudad.',
     number: 'No conocemos este número en esta calle.',
     zip: 'Este código postal no corresponde a la dirección.',
+    cityTypo: '¿Querías decir {city}?',
+    streetTypo: '¿Querías decir {street}?',
+    zipTypo: 'Este código postal no corresponde a la dirección. ¿Querías decir {zip}?',
     email: 'Revisa la dirección de correo electrónico.',
     emailTypo: '¿Querías decir {email}?',
     emailDisposable: 'Parece una dirección de correo temporal. Puede que nuestros mensajes no te lleguen.',
     phone: 'Revisa el número de teléfono.',
     iban: 'Revisa el IBAN.',
     name: 'Revisa el nombre.',
+    nameTypo: '¿Querías decir {name}?',
     company: 'Revisa el nombre de la empresa.'
   },
   fr: {
@@ -469,12 +505,16 @@ const TEXTS = {
     street: 'Nous ne trouvons pas cette rue dans cette ville.',
     number: 'Nous ne connaissons pas ce numéro dans cette rue.',
     zip: 'Ce code postal ne correspond pas à l’adresse.',
+    cityTypo: 'Vouliez-vous dire {city} ?',
+    streetTypo: 'Vouliez-vous dire {street} ?',
+    zipTypo: 'Ce code postal ne correspond pas à l’adresse. Vouliez-vous dire {zip} ?',
     email: 'Vérifiez l’adresse e-mail.',
     emailTypo: 'Vouliez-vous dire {email} ?',
     emailDisposable: 'Cela ressemble à une adresse e-mail jetable. Nos messages risquent de ne pas vous parvenir.',
     phone: 'Vérifiez le numéro de téléphone.',
     iban: 'Vérifiez l’IBAN.',
     name: 'Vérifiez le nom.',
+    nameTypo: 'Vouliez-vous dire {name} ?',
     company: 'Vérifiez le nom de l’entreprise.'
   },
   hu: {
@@ -482,12 +522,16 @@ const TEXTS = {
     street: 'Ezt az utcát nem találtuk ezen a településen.',
     number: 'Ezt a házszámot nem ismerjük ebben az utcában.',
     zip: 'Az irányítószám nem illik a címhez.',
+    cityTypo: 'Erre gondolt: {city}?',
+    streetTypo: 'Erre gondolt: {street}?',
+    zipTypo: 'Az irányítószám nem illik a címhez. Erre gondolt: {zip}?',
     email: 'Kérjük, ellenőrizze az e-mail-címet.',
     emailTypo: 'Erre gondolt: {email}?',
     emailDisposable: 'Ez egy ideiglenes e-mail-címnek tűnik. Az üzeneteink nem biztos, hogy megérkeznek.',
     phone: 'Kérjük, ellenőrizze a telefonszámot.',
     iban: 'Kérjük, ellenőrizze az IBAN-t.',
     name: 'Kérjük, ellenőrizze a nevet.',
+    nameTypo: 'Erre gondolt: {name}?',
     company: 'Kérjük, ellenőrizze a cégnevet.'
   },
   pl: {
@@ -495,12 +539,16 @@ const TEXTS = {
     street: 'Nie znaleźliśmy tej ulicy w tej miejscowości.',
     number: 'Nie znamy tego numeru domu na tej ulicy.',
     zip: 'Kod pocztowy nie pasuje do adresu.',
+    cityTypo: 'Czy chodziło o {city}?',
+    streetTypo: 'Czy chodziło o {street}?',
+    zipTypo: 'Kod pocztowy nie pasuje do adresu. Czy chodziło o {zip}?',
     email: 'Sprawdź adres e-mail.',
     emailTypo: 'Czy chodziło o {email}?',
     emailDisposable: 'To wygląda na tymczasowy adres e-mail. Nasze wiadomości mogą do niego nie dotrzeć.',
     phone: 'Sprawdź numer telefonu.',
     iban: 'Sprawdź numer IBAN.',
     name: 'Sprawdź imię i nazwisko.',
+    nameTypo: 'Czy chodziło o {name}?',
     company: 'Sprawdź nazwę firmy.'
   },
   ro: {
@@ -508,12 +556,16 @@ const TEXTS = {
     street: 'Nu am găsit această stradă în această localitate.',
     number: 'Nu cunoaștem acest număr pe această stradă.',
     zip: 'Codul poștal nu se potrivește cu adresa.',
+    cityTypo: 'Ați vrut să scrieți {city}?',
+    streetTypo: 'Ați vrut să scrieți {street}?',
+    zipTypo: 'Codul poștal nu se potrivește cu adresa. Ați vrut să scrieți {zip}?',
     email: 'Verificați adresa de e-mail.',
     emailTypo: 'Ați vrut să scrieți {email}?',
     emailDisposable: 'Pare o adresă de e-mail temporară. Este posibil ca mesajele noastre să nu ajungă la ea.',
     phone: 'Verificați numărul de telefon.',
     iban: 'Verificați IBAN-ul.',
     name: 'Verificați numele.',
+    nameTypo: 'Ați vrut să scrieți {name}?',
     company: 'Verificați numele firmei.'
   },
   sk: {
@@ -521,12 +573,16 @@ const TEXTS = {
     street: 'Túto ulicu sme v tejto obci nenašli.',
     number: 'Toto číslo domu na tejto ulici nepoznáme.',
     zip: 'PSČ nezodpovedá adrese.',
+    cityTypo: 'Nemysleli ste {city}?',
+    streetTypo: 'Nemysleli ste {street}?',
+    zipTypo: 'PSČ nezodpovedá adrese. Nemysleli ste {zip}?',
     email: 'Skontrolujte, prosím, e-mailovú adresu.',
     emailTypo: 'Nemysleli ste {email}?',
     emailDisposable: 'Vyzerá to na dočasnú e-mailovú adresu. Naše správy na ňu nemusia prísť.',
     phone: 'Skontrolujte, prosím, telefónne číslo.',
     iban: 'Skontrolujte, prosím, IBAN.',
     name: 'Skontrolujte, prosím, meno.',
+    nameTypo: 'Nemysleli ste {name}?',
     company: 'Skontrolujte, prosím, názov firmy.'
   }
 };
@@ -551,31 +607,34 @@ if (data.fieldMode === 'selectors') {
   add('checks', '0');
 }
 
-// The notes that get a text from this tag: the chosen language's, an empty text for the ones turned off,
-// then the tag's own texts over both.
+// The chosen language's texts.
 const language = text(data.language).toLowerCase();
 const translated = LANGUAGES.indexOf(language) < 0 ? TEXTS.en : TEXTS[language];
 const notes = {};
 NOTES.forEach((note) => {
   const name = note[0];
-  if (name === 'emailDisposable') {
-    if (data.disposableNote) notes[name] = translated[name];
-  } else if (translated[name]) {
-    notes[name] = translated[name];
-  }
+  if (name !== 'emailDisposable' || data.disposableNote) notes[name] = translated[name];
 });
+
+// Over them an empty text for the notes turned off, and the tag's own texts.
+const own = {};
 if (data.addressNotes === false) {
   ADDRESS_NOTES.forEach((name) => {
-    notes[name] = '';
+    own[name] = '';
   });
 }
 (data.customNotes || []).forEach((row) => {
-  NOTES.forEach((note) => {
-    if (row && row.note === note[0]) notes[note[0]] = text(row.text);
-  });
+  if (row) own[row.note] = text(row.text);
+});
+
+// A note turned off or worded here leaves out the language's text that names what was meant. The widget then
+// keeps a hidden note hidden, adds the right value after the tag's own words, and looks no names up.
+CORRECTED_NOTES.forEach((name) => {
+  if (own[name] !== undefined) notes[name + 'Typo'] = undefined;
 });
 NOTES.forEach((note) => {
-  const value = notes[note[0]];
+  const name = note[0];
+  const value = own[name] !== undefined ? own[name] : notes[name];
   if (value !== undefined) add('message-' + note[1], value);
 });
 
@@ -634,7 +693,7 @@ scenarios:
     runCode(mockData);
 
     assertThat(injected.length).isEqualTo(1);
-    assertThat(injected[0].url).isEqualTo('https://api.formhint.com/widget.js?autofill=1&key=pk_test');
+    assertThat(injected[0].url).isEqualTo('https://api.formhint.com/widget.js?autofill=1&key=pk_test' + NAME_NOTE);
     assertThat(injected[0].token).isEqualTo('formhint-widget');
     assertApi('gtmOnSuccess').wasCalled();
     assertApi('gtmOnFailure').wasNotCalled();
@@ -645,7 +704,7 @@ scenarios:
 
     runCode(mockData);
 
-    assertThat(injected[0].url).isEqualTo('https://api.formhint.com/widget.js?autofill=1&key=pk_test&country=sk&checks=0');
+    assertThat(injected[0].url).isEqualTo('https://api.formhint.com/widget.js?autofill=1&key=pk_test&country=sk&checks=0' + NAME_NOTE);
 - name: Fields are named by CSS selector
   code: |-
     mockData.fieldMode = 'selectors';
@@ -658,7 +717,7 @@ scenarios:
 
     runCode(mockData);
 
-    assertThat(injected[0].url).isEqualTo('https://api.formhint.com/widget.js?autofill=1&key=pk_test&field-street=%23billStreet%2C%20%23deliveryStreet&field-zip=%23billZip&field-email=input%5Bname%3D%22email%22%5D&field-first-name=.name%20input');
+    assertThat(injected[0].url).isEqualTo('https://api.formhint.com/widget.js?autofill=1&key=pk_test&field-street=%23billStreet%2C%20%23deliveryStreet&field-zip=%23billZip&field-email=input%5Bname%3D%22email%22%5D&field-first-name=.name%20input' + NAME_NOTE);
 - name: Selectors are left out while the fields are found automatically
   code: |-
     mockData.fieldStreet = '#billStreet';
@@ -674,15 +733,19 @@ scenarios:
 
     assertThat(has('&message-zip=PS%C4%8C%20nezodpoved%C3%A1%20adrese.')).isTrue();
     assertThat(has('&message-email-typo=Nemysleli%20ste%20%7Bemail%7D%3F')).isTrue();
+    assertThat(has('&message-city-typo=Nemysleli%20ste%20%7Bcity%7D%3F')).isTrue();
+    assertThat(has('&message-street-typo=Nemysleli%20ste%20%7Bstreet%7D%3F')).isTrue();
+    assertThat(has('&message-zip-typo=PS%C4%8C%20nezodpoved%C3%A1%20adrese.%20Nemysleli%20ste%20%7Bzip%7D%3F')).isTrue();
+    assertThat(has('&message-name-typo=Nemysleli%20ste%20%7Bname%7D%3F')).isTrue();
     assertThat(has('&message-iban=')).isTrue();
     assertThat(has('message-email-disposable')).isFalse();
-- name: English and unknown languages keep the widget's own texts
+- name: English and unknown languages add only the note the widget has no text for
   code: |-
     mockData.language = 'xx';
 
     runCode(mockData);
 
-    assertThat(has('message-')).isFalse();
+    assertThat(injected[0].url).isEqualTo('https://api.formhint.com/widget.js?autofill=1&key=pk_test' + NAME_NOTE);
 - name: Address notes can be turned off
   code: |-
     mockData.language = 'de';
@@ -691,13 +754,15 @@ scenarios:
     runCode(mockData);
 
     assertThat(has('&message-city=&message-street=&message-number=&message-zip=&message-email=Bitte')).isTrue();
+    assertThat(has('message-zip-typo')).isFalse();
+    assertThat(has('&message-name-typo=Meinten')).isTrue();
 - name: The throwaway address note is on request
   code: |-
     mockData.disposableNote = true;
 
     runCode(mockData);
 
-    assertThat(injected[0].url).isEqualTo('https://api.formhint.com/widget.js?autofill=1&key=pk_test&message-email-disposable=This%20looks%20like%20a%20throwaway%20email%20address.%20Our%20messages%20may%20not%20reach%20you.');
+    assertThat(injected[0].url).isEqualTo('https://api.formhint.com/widget.js?autofill=1&key=pk_test&message-email-disposable=This%20looks%20like%20a%20throwaway%20email%20address.%20Our%20messages%20may%20not%20reach%20you.' + NAME_NOTE);
 - name: The tag's own texts win, and an empty one hides a note
   code: |-
     mockData.language = 'cs';
@@ -712,6 +777,23 @@ scenarios:
     assertThat(has('&message-email-typo=Did%20you%20mean%20%7Bemail%7D%3F')).isTrue();
     assertThat(has('&message-phone=&')).isTrue();
     assertThat(has('ignored')).isFalse();
+- name: The tag's own text for a note leaves out the language's text with the right value
+  code: |-
+    mockData.language = 'sk';
+    mockData.customNotes = [
+      {note: 'zip', text: ''},
+      {note: 'cityTypo', text: 'Myslíte {city}?'},
+      {note: 'city', text: 'Mesto nepoznáme.'},
+      {note: 'name', text: 'Je meno správne?'}
+    ];
+
+    runCode(mockData);
+
+    assertThat(has('&message-zip=&')).isTrue();
+    assertThat(has('message-zip-typo')).isFalse();
+    assertThat(has('&message-city-typo=Mysl%C3%ADte%20%7Bcity%7D%3F')).isTrue();
+    assertThat(has('&message-street-typo=Nemysleli')).isTrue();
+    assertThat(has('message-name-typo')).isFalse();
 - name: Without a key nothing is loaded
   code: |-
     mockData.apiKey = '';
@@ -749,6 +831,9 @@ setup: |-
   });
 
   const has = (part) => injected[0].url.indexOf(part) >= 0;
+
+  // The one note the widget has no English text for.
+  const NAME_NOTE = '&message-name-typo=Did%20you%20mean%20%7Bname%7D%3F';
 
 
 ___NOTES___
